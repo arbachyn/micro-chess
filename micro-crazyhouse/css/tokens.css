@@ -1,0 +1,2 @@
+/* Design tokens: colors and board-size variables. */
+:root{color-scheme:dark;--bg:#120d1c;--panel:#1b1427;--panel2:#241a32;--ink:#f3ecf8;--muted:#a99bb7;--line:#3a2b49;--light:#e6e2ee;--dark:#d6d0e2;--accent:#b995d8;--amber:#FF9D00;--purple:#3B0E6B;--board-h:min(68vh,570px,calc(100dvh - 230px));--board-w:calc(var(--board-h)*.8)}

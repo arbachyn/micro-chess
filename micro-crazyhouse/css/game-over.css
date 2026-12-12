@@ -1,0 +1,12 @@
+/* Game actions and game-over dialog. */
+.game-actions{display:flex;justify-content:center;gap:8px}
+.game-actions button{height:40px;padding:0 14px;border:1px solid #ffffff1c;border-radius:11px;background:#ffffff0b;color:var(--ink);font:inherit}
+.game-actions .primary{border-color:transparent;background:#e7a13b;color:#20172b;font-weight:650}
+.modal#gameOver{background:#120d1c;backdrop-filter:none}
+.game-over-dialog{position:relative;width:min(100%,380px);padding:30px 24px;border:1px solid #ffffff18;border-radius:24px;background:#20172b;text-align:center;box-shadow:none}
+.game-over-close{position:absolute;top:11px;right:11px;width:38px;height:38px;display:grid;place-items:center;border:1px solid #ffffff30;border-radius:50%;background:#ffffff16;color:#fff;font:26px/1 Inter,system-ui,sans-serif;cursor:pointer}
+.game-over-close:hover{background:#ffffff16}
+.game-over-dialog strong{display:block;font:700 25px/1.2 "Bricolage Grotesque","Space Grotesk",system-ui,sans-serif}
+.game-over-dialog .game-actions{margin-top:22px}
+.game-over-dialog .game-actions .primary{width:100%;height:48px;padding:0 18px;border:0;border-radius:14px;background:#d6d0e2;color:#241a32;font:650 16px Inter,system-ui,sans-serif}
+.game-over-dialog .game-actions .primary:hover{background:#e6e2ee}
