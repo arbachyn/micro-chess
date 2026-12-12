@@ -15,6 +15,7 @@ import { initMuteButton } from './mute-button.js';
 
 const AI_TURN_DELAY_MS = 580;
 const CAPTURE_EFFECT_MS = 340;
+const ANALYSIS_DEPTH = 4;
 
 export function createApp(engine) {
   const variant = engine.variant;
@@ -26,28 +27,42 @@ export function createApp(engine) {
     selected: null, selectedDrop: null,
     flip: mode.value === 'ai' && sideSel.value === 'b',
     animateMove: null, captureEffect: null, gameOverDismissed: false,
+    analysisActive: false, analysisPly: 0, analysisData: null, analysisError: '',
   };
-  let aiRequestId = 0, aiTimer = null;
+  let aiRequestId = 0, analysisRequestId = 0, aiTimer = null;
 
   const isAiTurn = () => mode.value === 'ai' && game.position.turn !== sideSel.value && !game.result;
   const clearSelection = () => { ui.selected = null; ui.selectedDrop = null; };
 
   function render() {
-    const pos = game.position, moves = game.legalMoves();
-    const legal = ui.selected
+    const pos = ui.analysisActive ? game.positionAt(ui.analysisPly) : game.position;
+    const moves = ui.analysisActive ? [] : game.legalMoves();
+    const legal = !ui.analysisActive && ui.selected
       ? moves.filter(m => !m.drop && m.from.x === ui.selected.x && m.from.y === ui.selected.y)
-      : ui.selectedDrop ? moves.filter(m => m.drop && m.piece === ui.selectedDrop) : [];
+      : !ui.analysisActive && ui.selectedDrop ? moves.filter(m => m.drop && m.piece === ui.selectedDrop) : [];
+    const frame = ui.analysisData?.frames?.[ui.analysisPly];
 
-    renderBoard({ boardEl, engine, position: pos, flip: ui.flip, selected: ui.selected, legal, last: game.last, animateMove: ui.animateMove, captureEffect: ui.captureEffect, onSquare: clickSquare });
-    renderHands({ pockets: pos.pockets, turn: pos.turn, selectedDrop: ui.selectedDrop, onPick: t => { ui.selected = null; ui.selectedDrop = ui.selectedDrop === t ? null : t; render(); } });
+    renderBoard({ boardEl, engine, position: pos, flip: ui.flip, selected: ui.analysisActive ? null : ui.selected, legal, last: ui.analysisActive ? game.moveAt(ui.analysisPly - 1) : game.last, animateMove: ui.animateMove, captureEffect: ui.captureEffect, analysisMove: ui.analysisActive ? frame?.bestMove : null, onSquare: clickSquare });
+    renderHands({ pockets: pos.pockets, turn: ui.analysisActive ? null : pos.turn, selectedDrop: ui.analysisActive ? null : ui.selectedDrop, onPick: t => { ui.selected = null; ui.selectedDrop = ui.selectedDrop === t ? null : t; render(); } });
 
     const result = game.result;
-    $('#turnLabel').textContent = result ? 'Game over' : (pos.turn === 'w' ? 'White' : 'Black') + ' to move';
+    $('#turnLabel').textContent = ui.analysisActive ? `Analysis · ${ui.analysisPly} / ${game.records.length}` : result ? 'Game over' : (pos.turn === 'w' ? 'White' : 'Black') + ' to move';
     $('#turnPill').classList.toggle('white', pos.turn === 'w');
     $('#turnPill').classList.toggle('black', pos.turn === 'b');
     $('#status').textContent = result ? describeOutcome(result) : (engine.inCheck(pos) ? 'Check' : ui.selectedDrop ? 'Tap an empty square to place the piece' : '');
-    renderMoves(game.records);
+    renderMoves(game.records, {
+      analysis: ui.analysisActive,
+      moves: ui.analysisData?.moves || [],
+      selectedPly: ui.analysisPly,
+      onSelect: setAnalysisPly,
+    });
     $('#undoBtn').disabled = !game.history.length;
+    $('.app').classList.toggle('analysis-active', ui.analysisActive);
+    $('#analysisPanel').hidden = !ui.analysisActive;
+    $('#analysisBtn').setAttribute('aria-pressed', String(ui.analysisActive));
+    $('#analysisBtn').title = ui.analysisActive ? 'Close analysis' : 'Analyze game';
+    $('#analysisBtn').setAttribute('aria-label', ui.analysisActive ? 'Close analysis' : 'Analyze game');
+    if (ui.analysisActive) renderAnalysis(frame);
 
     const end = $('#gameOver');
     if (result) {
@@ -74,6 +89,7 @@ export function createApp(engine) {
     }
     render();
     if (game.result) return;
+    ui.analysisData = null;
     if (isAiTurn()) requestAi();
   }
 
@@ -107,6 +123,7 @@ export function createApp(engine) {
   }
 
   function undo() {
+    if (ui.analysisActive) closeAnalysis(false);
     cancelAi();
     if (!game.history.length) return;
     game.undo(mode.value === 'ai' ? Math.min(2, game.history.length) : 1);
@@ -117,6 +134,10 @@ export function createApp(engine) {
 
   function newGame() {
     cancelAi();
+    ui.analysisActive = false;
+    ui.analysisData = null;
+    ui.analysisError = '';
+    ui.gameOverDismissed = false;
     game.reset();
     clearSelection();
     ui.flip = mode.value === 'ai' && sideSel.value === 'b';
@@ -130,7 +151,7 @@ export function createApp(engine) {
   }
 
   function clickSquare(x, y) {
-    if (isAiTurn() || game.result) return;
+    if (ui.analysisActive || isAiTurn() || game.result) return;
     const pos = game.position, p = pos.board[y][x];
     if (ui.selectedDrop) {
       const m = game.legalMoves().find(m => m.drop && m.piece === ui.selectedDrop && m.to.x === x && m.to.y === y);
@@ -145,10 +166,92 @@ export function createApp(engine) {
     else { clearSelection(); render(); }
   }
 
+  function formatEvaluation(score = 0) {
+    if (Math.abs(score) >= 90000) return score > 0 ? '+M' : '−M';
+    const value = (score / 100).toFixed(1);
+    return score > 0 ? '+' + value : value;
+  }
+
+  function renderAnalysis(frame) {
+    const total = game.records.length;
+    const score = frame?.evaluation || 0;
+    $('#evaluationText').textContent = formatEvaluation(score);
+    $('#evaluationFill').style.height = `${Math.max(3, Math.min(97, 50 + score / 24))}%`;
+    $('#analysisStatus').textContent = ui.analysisError || (ui.analysisData
+      ? `Depth ${ui.analysisData.depth} · ${total} half-moves analyzed`
+      : `Analyzing ${total} half-moves…`);
+    $('#analysisMoveText').textContent = frame?.bestMove
+      ? 'Best move: ' + engine.notation(game.positionAt(ui.analysisPly), frame.bestMove)
+      : 'Best move: —';
+
+    const quality = ui.analysisPly > 0 ? ui.analysisData?.moves?.[ui.analysisPly - 1] : null;
+    const label = quality?.quality;
+    const qualityEl = $('#analysisQuality');
+    qualityEl.textContent = label ? label[0].toUpperCase() + label.slice(1) : '';
+    qualityEl.className = label ? `analysis-quality quality-${label}` : 'analysis-quality';
+    $('#replayCount').textContent = `${ui.analysisPly} / ${total}`;
+    $('#replayStart').disabled = ui.analysisPly <= 0;
+    $('#replayPrev').disabled = ui.analysisPly <= 0;
+    $('#replayNext').disabled = ui.analysisPly >= total;
+    $('#replayEnd').disabled = ui.analysisPly >= total;
+  }
+
+  function setAnalysisPly(ply) {
+    ui.analysisPly = Math.max(0, Math.min(game.records.length, ply));
+    render();
+  }
+
+  function openAnalysis() {
+    if (ui.analysisActive) return;
+    sound();
+    cancelAi();
+    ui.analysisActive = true;
+    ui.analysisPly = game.records.length;
+    ui.analysisData = null;
+    ui.analysisError = '';
+    if (game.result) {
+      ui.gameOverDismissed = true;
+      $('#gameOver').classList.remove('open');
+    }
+    const request = ++analysisRequestId;
+    render();
+    const positions = Array.from({ length: game.records.length + 1 }, (_, ply) => game.positionAt(ply));
+    const moves = Array.from({ length: game.records.length }, (_, ply) => game.moveAt(ply));
+    aiClient.analyze({ variantId: variant.id, positions, moves, depth: ANALYSIS_DEPTH }, request, result => {
+      if (request !== analysisRequestId || !ui.analysisActive) return;
+      ui.analysisData = result;
+      render();
+    }, error => {
+      if (request !== analysisRequestId || !ui.analysisActive) return;
+      ui.analysisError = 'Analysis is unavailable.';
+      console.error('Game analysis failed:', error);
+      render();
+    });
+  }
+
+  function closeAnalysis(restoreResult = true) {
+    if (!ui.analysisActive) return;
+    ui.analysisActive = false;
+    analysisRequestId++;
+    aiClient.reset();
+    ui.analysisData = null;
+    ui.analysisError = '';
+    if (game.result && restoreResult) ui.gameOverDismissed = false;
+    render();
+    if (isAiTurn()) requestAi();
+  }
+
   function start() {
     initAudio();
     initMuteButton();
     const modals = initModals({ undo, newGame, dismissGameOver: () => { ui.gameOverDismissed = true; } });
+    $('#analysisBtn').onclick = () => ui.analysisActive ? closeAnalysis() : openAnalysis();
+    $('#analysisClose').onclick = () => closeAnalysis();
+    $('#gameOverAnalyze').onclick = openAnalysis;
+    $('#replayStart').onclick = () => setAnalysisPly(0);
+    $('#replayPrev').onclick = () => setAnalysisPly(ui.analysisPly - 1);
+    $('#replayNext').onclick = () => setAnalysisPly(ui.analysisPly + 1);
+    $('#replayEnd').onclick = () => setAnalysisPly(game.records.length);
     [mode, sideSel, levelSel].forEach(el => el.addEventListener('change', newGame));
     document.querySelectorAll('.ai-level').forEach(btn => btn.onclick = () => {
       levelSel.value = btn.dataset.level;
