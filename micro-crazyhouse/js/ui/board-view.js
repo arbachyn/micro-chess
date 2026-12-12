@@ -2,7 +2,7 @@
 import { fileLetter, rankLabel } from '../rules/notation.js';
 import { pieceSvg } from '../pieces/index.js';
 
-export function renderBoard({ boardEl, engine, position, flip, selected, legal, last, animateMove, captureEffect, onSquare }) {
+export function renderBoard({ boardEl, engine, position, flip, selected, legal, last, animateMove, captureEffect, analysisMove, onSquare }) {
   const { width: W, height: H, color, type } = engine;
   const board = position.board;
   boardEl.innerHTML = '';
@@ -57,4 +57,55 @@ export function renderBoard({ boardEl, engine, position, flip, selected, legal, 
       boardEl.append(sq);
     }
   }
+  if (analysisMove) drawAnalysisMove(boardEl, analysisMove, W, H, flip, cellW, cellH);
+}
+
+function drawAnalysisMove(boardEl, move, width, height, flip, cellW, cellH) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.classList.add('analysis-arrow-layer');
+  svg.setAttribute('viewBox', `0 0 ${boardEl.clientWidth} ${boardEl.clientHeight}`);
+  svg.setAttribute('aria-hidden', 'true');
+  const defs = document.createElementNS(ns, 'defs');
+  const marker = document.createElementNS(ns, 'marker');
+  marker.setAttribute('id', 'analysis-arrowhead');
+  marker.setAttribute('markerWidth', '8');
+  marker.setAttribute('markerHeight', '8');
+  marker.setAttribute('refX', '6');
+  marker.setAttribute('refY', '4');
+  marker.setAttribute('orient', 'auto');
+  const head = document.createElementNS(ns, 'path');
+  head.setAttribute('d', 'M0,0 L8,4 L0,8 Z');
+  head.setAttribute('class', 'analysis-arrowhead');
+  marker.append(head);
+  defs.append(marker);
+  svg.append(defs);
+
+  const point = square => ({
+    x: ((flip ? width - 1 - square.x : square.x) + 0.5) * cellW,
+    y: ((flip ? height - 1 - square.y : square.y) + 0.5) * cellH,
+  });
+  const target = point(move.to);
+  if (move.drop || !move.from) {
+    const ring = document.createElementNS(ns, 'circle');
+    ring.setAttribute('cx', target.x);
+    ring.setAttribute('cy', target.y);
+    ring.setAttribute('r', Math.min(cellW, cellH) * 0.3);
+    ring.setAttribute('class', 'analysis-drop-target');
+    svg.append(ring);
+  } else {
+    const start = point(move.from);
+    const dx = target.x - start.x, dy = target.y - start.y;
+    const length = Math.hypot(dx, dy) || 1;
+    const inset = Math.min(cellW, cellH) * 0.27;
+    const line = document.createElementNS(ns, 'line');
+    line.setAttribute('x1', start.x + dx / length * inset);
+    line.setAttribute('y1', start.y + dy / length * inset);
+    line.setAttribute('x2', target.x - dx / length * inset);
+    line.setAttribute('y2', target.y - dy / length * inset);
+    line.setAttribute('class', 'analysis-move-arrow');
+    line.setAttribute('marker-end', 'url(#analysis-arrowhead)');
+    svg.append(line);
+  }
+  boardEl.append(svg);
 }

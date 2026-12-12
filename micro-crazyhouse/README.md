@@ -21,8 +21,8 @@ js/
       index.js        board size, start position, promotion pieces, list of extra rules, evaluator
       rules/          extra rules that belong to this variant (crazyhouse.js)
   engine/             composes rules/ + a variant's extra rules into one engine
-  ai/                 evaluation/ (pluggable), search.js, levels.js, index.js (facade), worker.js, client.js
-  game/game.js        one game: history, notation, repetition, result (no UI)
+  ai/                 evaluation/ (pluggable), search.js, analysis.js, levels.js, index.js (facade), worker.js, client.js
+  game/game.js        one game: replay positions, history, notation, repetition, result (no UI)
   ui/                 app.js (controller) + views + modals
   pieces/             piece sets (classic.js) + side colors
   audio/sound.js      sound (unchanged)
