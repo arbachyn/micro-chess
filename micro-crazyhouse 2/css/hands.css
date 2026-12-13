@@ -1,0 +1,16 @@
+/* Captured-piece hands beside the board. */
+.hand-rail{width:var(--rail-w);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.hand-side{width:7px;height:7px;margin-bottom:3px;border-radius:50%;background:var(--amber);box-shadow:0 0 9px #ff9d0050}
+.hand-rail.black .hand-side{background:#b88bd5;box-shadow:0 0 9px #b88bd550}
+.hand-piece{position:relative;width:38px;min-height:35px;padding:2px;display:grid;place-items:center;border:1px solid transparent;border-radius:10px;color:var(--ink);background:transparent}
+.hand-piece svg{width:29px;height:29px;display:block}
+.hand-piece .hand-count{position:absolute;right:-2px;bottom:-2px;min-width:14px;height:14px;padding:0 3px;display:grid;place-items:center;border-radius:99px;background:#281d34;color:#fff;font-size:9px;line-height:1}
+.hand-piece.active{cursor:pointer;background:#ffffff12;border-color:#ffffff20}
+.hand-piece.active.selected{outline:2px solid #c8a4e1}
+.hand-rail.white .hand-piece{color:var(--amber)}
+.hand-rail.black .hand-piece{color:#3B0E6B;background:#e6e2ee;border-color:#c8bfd4}
+.hand-rail.black .hand-piece.active{background:#e6e2ee}
+.hand-rail.black .hand-piece.active:hover{background:#f2eff6}
+.hand-rail.white{grid-area:wh}
+.hand-rail.black{grid-area:bh}
+.hand-empty{width:17px;height:17px;display:grid;place-items:center;border:1px solid #ffffff20;border-radius:6px;color:#a99bb7;font-size:10px;font-weight:650;line-height:1}
