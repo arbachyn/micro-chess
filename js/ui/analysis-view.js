@@ -42,7 +42,7 @@ export function createReviewView({ engine, game, onSelectPly }) {
     const badge = judged ? `<span class="quality-badge" data-quality="${judged.quality}" title="${QUALITY_LABEL[judged.quality]}">${QUALITY_MARK[judged.quality]}</span>` : '';
     const verdict = judged ? QUALITY_LABEL[judged.quality] : '';
     const better = judged && FLAGGED.includes(judged.quality) && data.frames[ply - 1].best
-      ? ` · ${notate(ply - 1, data.frames[ply - 1].best)} was best` : '';
+      ? ` · <button type="button" class="card-link" title="Go back and show the best move">${notate(ply - 1, data.frames[ply - 1].best)} was best</button>` : '';
     const lines = (frame?.lines || []).map(line => `<li><b>${notate(ply, line.move)}</b><span>${formatScore(line)}</span></li>`).join('');
     return `<div class="card-top">${badge}<strong>${title}</strong><span class="card-eval">${frame ? formatScore(frame) : ''}</span></div>`
       + `<div class="card-sub">${data ? verdict + better : 'Analyzing…'}</div>`
@@ -65,6 +65,8 @@ export function createReviewView({ engine, game, onSelectPly }) {
     if (drawnData !== data) { graph.draw(data?.frames, data?.moves); drawnData = data; }
     graph.setPly(ply);
     $('#moveCard').innerHTML = moveCardHtml({ ply, data });
+    const showBest = $('#moveCard .card-link');
+    if (showBest) showBest.onclick = () => onSelectPly(ply - 1);
     renderMoves($('#reviewMoves'), game.records, { moves: data?.moves, selectedPly: ply, onSelect: onSelectPly });
 
     $('#replayCount').textContent = `${ply} / ${total}`;

@@ -13,6 +13,8 @@ import { gameOverMessage } from './messages.js';
 import { initModals, renderRulesDiagram } from './modals.js';
 import { initMuteButton } from './mute-button.js';
 import { createReview } from './review.js';
+import { FEATURES } from '../config.js';
+import { initConstructionBanner, showConstructionBanner } from './construction-banner.js';
 import { createReviewView } from './analysis-view.js';
 
 const AI_TURN_DELAY_MS = 580;
@@ -140,6 +142,12 @@ export function createApp(engine) {
     if (action) { e.preventDefault(); action(); }
   }
 
+  /** The only way into the review: both buttons come here. */
+  function openReview() {
+    if (!FEATURES.gameReview) { showConstructionBanner(); return; }
+    review.open();
+  }
+
   function undo() {
     review.discard();
     cancelAi();
@@ -184,12 +192,13 @@ export function createApp(engine) {
 
   function start() {
     applyBoardGeometry(engine);
+    initConstructionBanner();
     initAudio();
     initMuteButton();
     const modals = initModals({ undo, newGame, dismissGameOver: () => { ui.gameOverDismissed = true; } });
-    $('#analysisBtn').onclick = () => (review.state.active ? review.close() : review.open());
+    $('#analysisBtn').onclick = () => (review.state.active ? review.close() : openReview());
     $('#analysisClose').onclick = review.close;
-    $('#gameOverAnalyze').onclick = review.open;
+    $('#gameOverAnalyze').onclick = openReview;
     $('#replayStart').onclick = () => review.setPly(0);
     $('#replayPrev').onclick = () => review.step(-1);
     $('#replayNext').onclick = () => review.step(1);

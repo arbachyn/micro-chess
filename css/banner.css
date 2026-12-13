@@ -1,0 +1,13 @@
+/* "Under construction" banner: dark card with yellow hazard tape top and bottom. */
+.construction-banner{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));z-index:30;width:min(88vw,300px);transform:translateX(-50%);overflow:hidden;border:1px solid #ffffff1c;border-radius:14px;background:#1b1427;box-shadow:0 16px 44px #05030b99;cursor:pointer;animation:banner-in .28s cubic-bezier(.2,.8,.2,1)}
+.construction-banner[hidden]{display:none}
+.construction-banner .tape{display:block;height:9px;background:repeating-linear-gradient(-45deg,#ffd21f 0 10px,#17121f 10px 20px)}
+.banner-body{position:relative;display:grid;gap:2px;padding:9px 34px 10px;text-align:center}
+.banner-body strong{font:700 14px/1.2 "Bricolage Grotesque",Inter,system-ui,sans-serif;letter-spacing:.01em}
+.banner-body span{color:var(--muted);font-size:12px}
+/* Small cross in the corner */
+.banner-close{position:absolute;top:6px;right:7px;width:22px;height:22px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:#ffffff12;color:var(--muted);cursor:pointer;transition:background .16s,color .16s}
+.banner-close:hover{background:#ffffff26;color:var(--ink)}
+.banner-close svg{width:11px;height:11px}
+@keyframes banner-in{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(prefers-reduced-motion:reduce){.construction-banner{animation:none}}

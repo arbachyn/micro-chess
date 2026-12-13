@@ -60,6 +60,7 @@
 .card-eval{margin-left:auto;font:700 15px/1 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .quality-badge{flex:0 0 22px;height:22px;display:grid;place-items:center;border-radius:50%;background:var(--q);color:#1b1427;font:800 11px/1 Inter,system-ui,sans-serif}
 .card-sub{margin-top:3px;color:var(--muted);font-size:12px}
+.card-link{padding:0;border:0;background:none;color:var(--q-best);font:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .card-lines{display:grid;gap:3px;margin:8px 0 0;padding:0;list-style:none}
 .card-lines li{display:flex;justify-content:space-between;padding:4px 8px;border-radius:8px;background:#ffffff08;color:#ddd2e6;font-size:12px}
 .card-lines span{font-variant-numeric:tabular-nums;color:var(--muted)}
@@ -84,10 +85,10 @@
 
 /* Board arrows (see js/ui/arrows.js) */
 .board-arrows{position:absolute;inset:0;z-index:4;width:100%;height:100%;overflow:visible;pointer-events:none}
-.arrow-best{opacity:.9}
-.arrow-best .arrow-body{fill:none;stroke:var(--amber);stroke-linecap:round;stroke-linejoin:round}
-.arrow-best .arrow-head{fill:var(--amber);stroke:var(--amber);stroke-width:.04;stroke-linejoin:round}
-.arrow-best .arrow-ring{fill:#FF9D0026;stroke:var(--amber)}
+.arrow-best{opacity:.92}
+.arrow-best .arrow-body{fill:none;stroke:var(--q-best);stroke-linecap:round;stroke-linejoin:round}
+.arrow-best .arrow-head{fill:var(--q-best);stroke:var(--q-best);stroke-width:.04;stroke-linejoin:round}
+.arrow-best .arrow-ring{fill:#7fe0a82e;stroke:var(--q-best)}
 .arrow-ghost{opacity:.6}
 
 /* Layout A — sidebar on the right: wide screens and landscape phones */

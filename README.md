@@ -31,6 +31,10 @@ js/
 tests/                engine + AI tests
 ```
 
+## Feature switches
+`js/config.js` — `FEATURES.gameReview` is **off** for now: the review button and the game-over "Analyze game" button
+show an "under construction" banner. Set it to `true` to turn the review (eval bar, sidebar, arrows) back on.
+
 ## Extending
 - **New variant:** `js/variants/<name>/index.js` (copy micro-chess), register in `variants/index.js`.
   Extra rules (castling, double pawn step, king-of-the-hill, ...) go in that variant's `rules/` as a

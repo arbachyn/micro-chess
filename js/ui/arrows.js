@@ -4,7 +4,7 @@
 import { pieceSvg, PIECE_COLORS } from '../pieces/index.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const BODY_WIDTH = 0.2, HEAD_LENGTH = 0.44, HEAD_WIDTH = 0.54, TAIL_GAP = 0.2, TIP_GAP = 0.1;
+const BODY_WIDTH = 0.17, HEAD_LENGTH = 0.42, HEAD_WIDTH = 0.5, TAIL_GAP = 0.2, TIP_GAP = 0.1;
 
 const svgEl = (name, attrs = {}) => {
   const el = document.createElementNS(SVG_NS, name);
