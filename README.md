@@ -21,9 +21,11 @@ js/
       index.js        board size, start position, promotion pieces, list of extra rules, evaluator
       rules/          extra rules that belong to this variant (crazyhouse.js)
   engine/             composes rules/ + a variant's extra rules into one engine
-  ai/                 evaluation/ (pluggable), search.js, levels.js, index.js (facade), worker.js, client.js
-  game/game.js        one game: history, notation, repetition, result (no UI)
-  ui/                 app.js (controller) + views + modals
+  ai/                 evaluation/ (pluggable), search.js, levels.js, index.js (facade), analysis.js (whole-game review),
+                      scoring.js (win chance, accuracy, move quality, score text), worker.js, client.js
+  game/game.js        one game: replay positions, history, notation, repetition, result (no UI)
+  ui/                 app.js (controller) + views + modals; review.js (review state), analysis-view.js (sidebar,
+                      eval bar), eval-graph.js, arrows.js (board arrows), moves-view.js
   pieces/             piece sets (classic.js) + side colors
   audio/sound.js      sound (unchanged)
 tests/                engine + AI tests
@@ -35,5 +37,8 @@ tests/                engine + AI tests
   *rule module*; the hooks are documented at the top of `engine/create-engine.js`.
 - **New evaluator:** add a file in `ai/evaluation/`, register it in its `index.js`, set `evaluator` in the variant.
 - **New piece set:** add `pieces/<name>.js` (`{ id, name, svg(type) }`), register in `pieces/index.js`.
-- **Game analysis:** `createAi(engine).analyze(position, { depth })` → every legal move with its score, best first.
-  `evaluate(position)` gives a static score. Works on any position (e.g. each move of a finished game).
+- **Game analysis:** `analyzeGame(engine, positions, moves)` (ai/analysis.js) returns, for every position, the score
+  (White's view, centipawns or mate), win chance and best lines, and for every move its quality
+  (best / good / inaccuracy / mistake / blunder), accuracy, plus per-side accuracy. `createAi(engine).analyze(position, { depth })`
+  ranks every legal move of one position. Both work for any variant. Quality thresholds live in `ai/scoring.js`.
+- **Board size:** the board and layout read `--cols` / `--rows` from the variant, so other sizes fit automatically.

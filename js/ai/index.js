@@ -21,9 +21,9 @@ export function createAi(engine, { evaluator } = {}) {
     },
 
     /** Ranked analysis: every legal move with its score (side to move's view), best first. */
-    analyze(position, { depth = 3 } = {}) {
+    analyze(position, { depth = 3, quiet = false } = {}) {
       const pos = engine.clonePosition(position);
-      const lines = search.scoreMoves(pos, depth).sort((a, z) => z.score - a.score);
+      const lines = search.scoreMoves(pos, depth, { quiet }).sort((a, z) => z.score - a.score);
       return { side: position.turn, depth, best: lines[0] || null, lines };
     },
 

@@ -5,13 +5,15 @@ import { createGame } from '../game/game.js';
 import { createAiClient } from '../ai/client.js';
 import { describeOutcome } from '../rules/outcome.js';
 import { sound, initAudio } from '../audio/sound.js';
-import { renderBoard } from './board-view.js';
+import { renderBoard, applyBoardGeometry } from './board-view.js';
 import { renderHands } from './hands-view.js';
-import { renderMoves } from './moves-view.js';
+import { renderMoves, renderMoveCount } from './moves-view.js';
 import { showPromotion, hidePromotion } from './promotion.js';
 import { gameOverMessage } from './messages.js';
 import { initModals, renderRulesDiagram } from './modals.js';
 import { initMuteButton } from './mute-button.js';
+import { createReview } from './review.js';
+import { createReviewView } from './analysis-view.js';
 
 const AI_TURN_DELAY_MS = 580;
 const CAPTURE_EFFECT_MS = 340;
@@ -33,30 +35,38 @@ export function createApp(engine) {
   const clearSelection = () => { ui.selected = null; ui.selectedDrop = null; };
 
   function render() {
-    const pos = game.position, moves = game.legalMoves();
+    const reviewing = review.state.active;
+    const pos = reviewing ? game.positionAt(review.state.ply) : game.position;
+    const moves = reviewing ? [] : game.legalMoves();
     const legal = ui.selected
       ? moves.filter(m => !m.drop && m.from.x === ui.selected.x && m.from.y === ui.selected.y)
       : ui.selectedDrop ? moves.filter(m => m.drop && m.piece === ui.selectedDrop) : [];
 
-    renderBoard({ boardEl, engine, position: pos, flip: ui.flip, selected: ui.selected, legal, last: game.last, animateMove: ui.animateMove, captureEffect: ui.captureEffect, onSquare: clickSquare });
-    renderHands({ pockets: pos.pockets, turn: pos.turn, selectedDrop: ui.selectedDrop, onPick: t => { ui.selected = null; ui.selectedDrop = ui.selectedDrop === t ? null : t; render(); } });
+    renderBoard({ boardEl, engine, position: pos, flip: ui.flip, selected: ui.selected, legal, last: reviewing ? game.moveAt(review.state.ply - 1) : game.last, animateMove: ui.animateMove, captureEffect: ui.captureEffect, arrows: reviewing ? review.arrows() : [], onSquare: clickSquare });
+    renderHands({ pockets: pos.pockets, turn: reviewing ? null : pos.turn, selectedDrop: reviewing ? null : ui.selectedDrop, onPick: t => { ui.selected = null; ui.selectedDrop = ui.selectedDrop === t ? null : t; render(); } });
 
     const result = game.result;
     $('#turnLabel').textContent = result ? 'Game over' : (pos.turn === 'w' ? 'White' : 'Black') + ' to move';
     $('#turnPill').classList.toggle('white', pos.turn === 'w');
     $('#turnPill').classList.toggle('black', pos.turn === 'b');
-    $('#status').textContent = result ? describeOutcome(result) : (engine.inCheck(pos) ? 'Check' : ui.selectedDrop ? 'Tap an empty square to place the piece' : '');
-    renderMoves(game.records);
+    $('#status').textContent = reviewing ? `Game review, move ${review.state.ply} of ${game.records.length}` : result ? describeOutcome(result) : (engine.inCheck(pos) ? 'Check' : ui.selectedDrop ? 'Tap an empty square to place the piece' : '');
+    renderMoves($('#moves'), game.records);
+    renderMoveCount(game.records);
     $('#undoBtn').disabled = !game.history.length;
+    $('.app').classList.toggle('review-active', reviewing);
+    $('#analysisBtn').setAttribute('aria-pressed', String(reviewing));
+    $('#analysisBtn').title = reviewing ? 'Close review' : 'Review game';
+    $('#analysisBtn').setAttribute('aria-label', reviewing ? 'Close review' : 'Review game');
+    reviewView(review.state, { flip: ui.flip });
 
     const end = $('#gameOver');
-    if (result) {
+    if (result && !reviewing) {
       $('#gameOverMessage').textContent = gameOverMessage(result, { vsAi: mode.value === 'ai', humanSide: sideSel.value });
       if (!ui.gameOverDismissed && !end.classList.contains('open')) sound();
       if (!ui.gameOverDismissed) end.classList.add('open');
     } else {
       end.classList.remove('open');
-      ui.gameOverDismissed = false;
+      if (!result) ui.gameOverDismissed = false;
     }
     ui.animateMove = null;
   }
@@ -106,7 +116,32 @@ export function createApp(engine) {
     aiClient.reset();
   }
 
+  const review = createReview({
+    engine, game, aiClient,
+    beforeOpen() {
+      sound();
+      cancelAi();
+      if (game.result) ui.gameOverDismissed = true;
+    },
+    afterClose() {
+      aiClient.reset();
+      if (game.result) ui.gameOverDismissed = false;
+      render();
+      if (isAiTurn()) requestAi();
+    },
+    onChange: render,
+  });
+  const reviewView = createReviewView({ engine, game, onSelectPly: ply => review.setPly(ply) });
+
+  const REVIEW_KEYS = { ArrowLeft: () => review.step(-1), ArrowRight: () => review.step(1), Home: () => review.setPly(0), End: () => review.setPly(game.records.length), Escape: review.close };
+  function reviewKeys(e) {
+    if (!review.state.active || document.querySelector('.modal.open, .sheet-backdrop.open') || e.target.closest?.('select')) return;
+    const action = REVIEW_KEYS[e.key];
+    if (action) { e.preventDefault(); action(); }
+  }
+
   function undo() {
+    review.discard();
     cancelAi();
     if (!game.history.length) return;
     game.undo(mode.value === 'ai' ? Math.min(2, game.history.length) : 1);
@@ -116,7 +151,9 @@ export function createApp(engine) {
   }
 
   function newGame() {
+    review.discard();
     cancelAi();
+    ui.gameOverDismissed = false;
     game.reset();
     clearSelection();
     ui.flip = mode.value === 'ai' && sideSel.value === 'b';
@@ -130,7 +167,7 @@ export function createApp(engine) {
   }
 
   function clickSquare(x, y) {
-    if (isAiTurn() || game.result) return;
+    if (review.state.active || isAiTurn() || game.result) return;
     const pos = game.position, p = pos.board[y][x];
     if (ui.selectedDrop) {
       const m = game.legalMoves().find(m => m.drop && m.piece === ui.selectedDrop && m.to.x === x && m.to.y === y);
@@ -146,9 +183,18 @@ export function createApp(engine) {
   }
 
   function start() {
+    applyBoardGeometry(engine);
     initAudio();
     initMuteButton();
     const modals = initModals({ undo, newGame, dismissGameOver: () => { ui.gameOverDismissed = true; } });
+    $('#analysisBtn').onclick = () => (review.state.active ? review.close() : review.open());
+    $('#analysisClose').onclick = review.close;
+    $('#gameOverAnalyze').onclick = review.open;
+    $('#replayStart').onclick = () => review.setPly(0);
+    $('#replayPrev').onclick = () => review.step(-1);
+    $('#replayNext').onclick = () => review.step(1);
+    $('#replayEnd').onclick = () => review.setPly(game.records.length);
+    document.addEventListener('keydown', reviewKeys);
     [mode, sideSel, levelSel].forEach(el => el.addEventListener('change', newGame));
     document.querySelectorAll('.ai-level').forEach(btn => btn.onclick = () => {
       levelSel.value = btn.dataset.level;

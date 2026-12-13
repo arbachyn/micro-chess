@@ -1,8 +1,15 @@
 /* Board rendering. Stateless: draws what it is given, reports clicks through onSquare. */
 import { fileLetter, rankLabel } from '../rules/notation.js';
 import { pieceSvg } from '../pieces/index.js';
+import { renderArrows } from './arrows.js';
 
-export function renderBoard({ boardEl, engine, position, flip, selected, legal, last, animateMove, captureEffect, onSquare }) {
+/** Sizes the board grid from the variant (CSS reads --cols / --rows). */
+export function applyBoardGeometry(engine) {
+  document.documentElement.style.setProperty('--cols', engine.width);
+  document.documentElement.style.setProperty('--rows', engine.height);
+}
+
+export function renderBoard({ boardEl, engine, position, flip, selected, legal, last, animateMove, captureEffect, arrows = [], onSquare }) {
   const { width: W, height: H, color, type } = engine;
   const board = position.board;
   boardEl.innerHTML = '';
@@ -57,4 +64,5 @@ export function renderBoard({ boardEl, engine, position, flip, selected, legal, 
       boardEl.append(sq);
     }
   }
+  renderArrows(boardEl, arrows, { width: W, height: H, flip });
 }

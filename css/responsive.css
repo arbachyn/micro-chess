@@ -1,0 +1,6 @@
+/* Phone and short-screen adjustments (must load before analysis.css). */
+.bottom-sheet{max-height:min(calc(var(--view-h) - 32px),680px)}
+@media(max-width:650px),(max-height:500px){.top{align-items:center;min-height:40px}.top-tools{flex-direction:row;align-items:center;gap:6px}.top-tools .icon-button{width:38px;height:38px}.top-tools .settings-trigger{width:auto}}
+@media(max-height:500px) and (orientation:landscape){.moves-strip{display:none}.turn-pill{height:28px}}
+@media(max-width:650px){:root{--rail-w:31px;--gap:5px;--eval-h:12px}.app{padding:9px 8px calc(8px + env(safe-area-inset-bottom));gap:2px}.brand{font-size:18px}.play-area{gap:7px}.board{border-radius:17px}.toolbar{gap:7px}.moves-strip{width:94vw}.settings-grid{grid-template-columns:1fr 1fr}.bottom-sheet{padding-left:16px;padding-right:16px}.hand-piece{width:30px;min-height:31px}.hand-piece svg{width:25px;height:25px}}
+@media(max-height:650px){.app{padding-top:6px;padding-bottom:calc(5px + env(safe-area-inset-bottom))}.play-area{gap:5px}.turn-pill{height:30px}.board{border-radius:14px}.toolbar{padding:3px 7px}.icon-button{width:37px;height:37px}.settings-trigger{width:auto}.moves-strip{height:23px}}

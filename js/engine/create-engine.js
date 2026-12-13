@@ -91,11 +91,15 @@ export function createEngine(variant) {
 
   const isInsufficient = pos => !rules.some(r => r.preventsInsufficient?.(pos)) && core.insufficientMaterial(pos.board);
 
+  /** Stable text identity of a move (same move => same key), whatever fields a rule module adds. */
+  const sortKeys = (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v);
+  const moveKey = m => JSON.stringify(m, sortKeys);
+
   const engine = {
     variant, width: geo.width, height: geo.height, promotionPieces: geo.promotionPieces,
     color, type, opponent,
     initialPosition, clonePosition, positionKey,
-    pseudoMoves, legalMoves, make, unmake,
+    pseudoMoves, legalMoves, make, unmake, moveKey,
     inCheck, findKing, attacked: (pos, x, y, by) => core.attacked(pos.board, x, y, by),
     isCapture: (pos, m) => core.isCapture(pos.board, m),
     isInsufficient,

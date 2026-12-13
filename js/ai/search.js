@@ -3,6 +3,9 @@
  * Scores are from the point of view of the side that is to move in `pos`. */
 import { type } from '../rules/pieces.js';
 
+export const MATE_SCORE = 100000;
+const QUIESCE_PLIES = 6;
+
 export function createSearch(engine, evaluator) {
   const { values } = evaluator;
 
@@ -13,16 +16,17 @@ export function createSearch(engine, evaluator) {
   }
   const ordered = (pos, moves) => moves.slice().sort((a, z) => moveScore(pos, z) - moveScore(pos, a));
 
-  function search(pos, side, depth, alpha, beta) {
-    const moves = engine.legalMoves(pos);
-    const turn = pos.turn;
-    if (!moves.length) return engine.inCheck(pos, turn) ? (turn === side ? -100000 - depth : 100000 + depth) : 0;
-    if (depth === 0) return evaluator.evaluate(pos, side);
-    const maximizing = turn === side;
-    let best = maximizing ? -Infinity : Infinity;
-    for (const m of ordered(pos, moves)) {
+  /** Plays out captures only, so the static score is never taken in the middle of an exchange. */
+  function quiesce(pos, side, alpha, beta, plies) {
+    const maximizing = pos.turn === side;
+    let best = evaluator.evaluate(pos, side);
+    if (plies === 0) return best;
+    if (maximizing) { if (best >= beta) return best; alpha = Math.max(alpha, best); }
+    else { if (best <= alpha) return best; beta = Math.min(beta, best); }
+    const captures = engine.legalMoves(pos).filter(m => engine.isCapture(pos, m));
+    for (const m of ordered(pos, captures)) {
       const undo = engine.make(pos, m);
-      const v = search(pos, side, depth - 1, alpha, beta);
+      const v = quiesce(pos, side, alpha, beta, plies - 1);
       engine.unmake(pos, undo);
       if (maximizing) { best = Math.max(best, v); alpha = Math.max(alpha, best); }
       else { best = Math.min(best, v); beta = Math.min(beta, best); }
@@ -31,12 +35,31 @@ export function createSearch(engine, evaluator) {
     return best;
   }
 
-  /** Exact score of every legal move at `depth` plies, in search order. Mutates `pos` temporarily. */
-  function scoreMoves(pos, depth) {
+  function search(pos, side, depth, alpha, beta, quiet = false) {
+    const moves = engine.legalMoves(pos);
+    const turn = pos.turn;
+    if (!moves.length) return engine.inCheck(pos, turn) ? (turn === side ? -MATE_SCORE - depth : MATE_SCORE + depth) : 0;
+    if (depth === 0) return quiet ? quiesce(pos, side, alpha, beta, QUIESCE_PLIES) : evaluator.evaluate(pos, side);
+    const maximizing = turn === side;
+    let best = maximizing ? -Infinity : Infinity;
+    for (const m of ordered(pos, moves)) {
+      const undo = engine.make(pos, m);
+      const v = search(pos, side, depth - 1, alpha, beta, quiet);
+      engine.unmake(pos, undo);
+      if (maximizing) { best = Math.max(best, v); alpha = Math.max(alpha, best); }
+      else { best = Math.min(best, v); beta = Math.min(beta, best); }
+      if (beta <= alpha) break;
+    }
+    return best;
+  }
+
+  /** Exact score of every legal move at `depth` plies, in search order. Mutates `pos` temporarily.
+   *  `quiet: true` settles captures at the horizon (slower, steadier — used for analysis). */
+  function scoreMoves(pos, depth, { quiet = false } = {}) {
     const mover = pos.turn;
     return ordered(pos, engine.legalMoves(pos)).map(move => {
       const undo = engine.make(pos, move);
-      const score = search(pos, mover, depth - 1, -Infinity, Infinity);
+      const score = search(pos, mover, depth - 1, -Infinity, Infinity, quiet);
       engine.unmake(pos, undo);
       return { move, score };
     });
