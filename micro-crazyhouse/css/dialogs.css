@@ -1,9 +1,0 @@
-/* Generic dialog and promotion picker. */
-.modal{align-items:center;justify-content:center;padding:18px}
-.modal.open{display:flex}
-.dialog{width:min(100%,340px);padding:21px;border:1px solid #ffffff1e;border-radius:22px;background:#21182b;text-align:center;box-shadow:0 22px 65px #06040b99}
-.dialog strong{font:650 21px/1.2 "Bricolage Grotesque","Space Grotesk",system-ui,sans-serif}
-.promos{display:flex;justify-content:center;gap:8px;margin-top:14px}
-.promos button{min-width:54px;min-height:54px;padding:7px;border:1px solid #ffffff1d;border-radius:12px;background:#ffffff0b;color:var(--ink)}
-.promos svg{display:block;width:38px;height:38px}
-.share-canvas{display:block;width:144px;height:198px;margin:15px auto 13px;border:1px solid #ffffff22;border-radius:12px;background:#e6e2ee}
